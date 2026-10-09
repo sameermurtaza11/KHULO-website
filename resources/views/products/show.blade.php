@@ -179,7 +179,7 @@
               </template>
               <div class="flex items-center gap-2">
                 <label class="sr-only" for="cq">{{ __('Custom quantity') }}</label>
-                <input id="cq" type="number" inputmode="numeric" min="1" class="input !min-h-[44px] w-28" placeholder="{{ __('Other qty') }}" x-model="customQty" @input.debounce.400ms="applyCustomQty()">
+                <input id="cq" type="number" inputmode="numeric" min="1" class="input !min-h-[44px] w-36" placeholder="{{ __('Other qty') }}" x-model="customQty" @input.debounce.400ms="applyCustomQty()">
               </div>
             </div>
           </fieldset>

@@ -111,7 +111,7 @@ class AccountController extends Controller
         return view('account.dashboard', [
             'customer' => $c,
             'orders' => $c->orders()->with('items')->latest()->get(),
-            'addresses' => $c->addresses,
+            'addresses' => $c->addresses()->get(),
             'artworks' => $c->artworks()->limit(12)->get(),
             'coupons' => \App\Models\Coupon::where('customer_id', $c->id)->where('is_active', true)->whereColumn('used_count', '<', 'max_uses')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->get(),
             'seo' => ['title' => 'My account', 'robots' => 'noindex,nofollow'],

@@ -1,0 +1,2 @@
+# crontab -u www-data -e   (runs reorder reminders, quote expiry, daily backups, etc.)
+* * * * * cd /var/www/khulo && php artisan schedule:run >> /dev/null 2>&1
