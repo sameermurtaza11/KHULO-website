@@ -141,4 +141,22 @@ class PricingEngineTest extends TestCase
         $this->assertFalse($q['ok']);
         $this->assertTrue($q['manual_quote']);
     }
+
+    public function test_print_type_without_a_price_row_is_rejected(): void
+    {
+        $this->mailer->printAddons()->where('type', 'full_colour')->delete();
+        $q = $this->engine->quote($this->mailer, $this->base(['print' => 'full_colour']));
+
+        $this->assertFalse($q['ok']);
+        $this->assertTrue($q['manual_quote']);
+        $this->assertStringContainsString('print option', $q['errors'][0]);
+    }
+
+    public function test_inactive_delivery_city_is_rejected(): void
+    {
+        $q = $this->engine->quote($this->mailer, $this->base(['city' => 'not-a-city']));
+
+        $this->assertFalse($q['ok']);
+        $this->assertStringContainsString('delivery city', $q['errors'][0]);
+    }
 }

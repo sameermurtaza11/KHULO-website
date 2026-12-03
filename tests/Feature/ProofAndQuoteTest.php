@@ -119,6 +119,9 @@ class ProofAndQuoteTest extends TestCase
         $this->assertEquals('accepted', $quote->fresh()->status);
         $this->assertEquals($order->id, $quote->fresh()->order_id);
         $this->assertCount(2, $order->items);
+        // an accepted quote cannot create a second order
+        $this->post(route('quote.accept', $quote->token), ['address' => 'Shop 4, Commercial Market, Rawalpindi', 'city' => 'rawalpindi', 'payment_method' => 'jazzcash'])->assertForbidden();
+        $this->assertEquals(1, Order::where('quote_id', $quote->id)->count());
         // expired quotes cannot be accepted
         $q2 = Quote::create(['source' => 'rfq', 'status' => 'quoted', 'name' => 'X', 'phone' => '03123456780', 'quoted_total' => 100, 'valid_until' => now()->subDay()]);
         $this->post(route('quote.accept', $q2->token), ['address' => 'Shop 4, Commercial Market', 'city' => 'rawalpindi', 'payment_method' => 'bank'])->assertForbidden();

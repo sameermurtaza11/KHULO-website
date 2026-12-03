@@ -41,6 +41,7 @@ class CartController extends Controller
     {
         $request->validate(['qty' => 'required|integer|min:1|max:'.PricingEngine::MAX_QTY]);
         $line = collect($cart->lines())->firstWhere('id', $id);
+        abort_unless($line, 404);
         $min = $line['product']?->moq ?? 1;
         if ($line && $request->integer('qty') < $min) {
             return back()->withErrors(['qty' => "Minimum order for {$line['name']} is {$min} pcs."]);

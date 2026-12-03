@@ -109,6 +109,11 @@ class CheckoutFlowTest extends TestCase
         $this->get('/checkout')->assertRedirect('/cart');
     }
 
+    public function test_updating_a_missing_cart_line_returns_not_found(): void
+    {
+        $this->patch('/cart/not-a-real-line', ['qty' => 2])->assertNotFound();
+    }
+
     public function test_prices_are_recomputed_so_stale_carts_cannot_underpay(): void
     {
         $this->addMailer(250);

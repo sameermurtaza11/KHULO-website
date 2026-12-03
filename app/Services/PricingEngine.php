@@ -157,6 +157,11 @@ class PricingEngine
 
             return $result;
         }
+        if (! empty($in['city']) && ! DeliveryRate::active()->where('slug', $in['city'])->exists()) {
+            $result['errors'] = ['Please choose an available delivery city.'];
+
+            return $result;
+        }
 
         $unitRaw = $calc['unit'] * (1 + $rushPct / 100);
         $itemsTotal = $this->roundTo($unitRaw * $qty);
@@ -283,13 +288,11 @@ class PricingEngine
     {
         $base = $this->tierRow($baseRows, $qty);
 
-        $printRow = null;
-        if ($print !== 'none' || $printRows->where('type', 'none')->isNotEmpty()) {
-            $printRow = $this->tierRow($printRows->where('type', $print), $qty);
-            if (! $printRow && $print !== 'none') {
-                return ['error' => 'That print option isn’t available for this product — please request a quote.'];
-            }
+        $printRow = $this->tierRow($printRows->where('type', $print), $qty);
+        if (! $printRow && ($print !== 'none' || $printRows->isNotEmpty())) {
+            return ['error' => 'That print option isn’t available for this product — please request a quote.'];
         }
+
         $finishRow = null;
         if ($finish !== 'none' || $finishRows->where('type', 'none')->isNotEmpty()) {
             $finishRow = $this->tierRow($finishRows->where('type', $finish), $qty);

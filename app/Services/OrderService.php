@@ -110,7 +110,15 @@ class OrderService
             }
 
             if ($coupon) {
-                $coupon->increment('used_count');
+                $lockedCoupon = Coupon::whereKey($coupon->id)->lockForUpdate()->first();
+                if (! $lockedCoupon) {
+                    throw ValidationException::withMessages(['coupon' => 'This code is no longer available.']);
+                }
+                [$couponError] = $lockedCoupon->evaluate($totals['goods_total'], $phone);
+                if ($couponError) {
+                    throw ValidationException::withMessages(['coupon' => $couponError]);
+                }
+                $lockedCoupon->increment('used_count');
             }
             if ($order->items()->where('artwork_mode', 'upload')->exists()) {
                 $order->setStatus(\App\Enums\OrderStatus::ArtworkReview, 'Artwork uploaded with order');
@@ -128,13 +136,16 @@ class OrderService
     /** Admin-quoted RFQ accepted by the customer → order with an advance invoice. */
     public function fromQuote(Quote $quote, string $address, ?string $city = null, ?string $method = 'bank'): Order
     {
-        $lines = collect($quote->quote_lines ?: [])->filter(fn ($l) => ! empty($l['description']));
-        $total = (float) ($quote->quoted_total ?? $lines->sum('total'));
-        abort_if($total <= 0, 422, 'This quote has no price yet.');
-        $phone = Customer::normalizePhone($quote->phone ?? '');
-        $customer = $this->upsertCustomer(Customer::where('phone', $phone)->first(), ['name' => $quote->name, 'email' => $quote->email, 'city' => $city ?? $quote->city], $phone);
+        $order = DB::transaction(function () use ($quote, $address, $city, $method) {
+            $quote = Quote::whereKey($quote->id)->lockForUpdate()->firstOrFail();
+            abort_unless($quote->source === 'rfq' && $quote->status === 'quoted' && ! $quote->isExpired() && ! $quote->order_id, 403, 'This quote can no longer be accepted online. Please contact us.');
 
-        $order = DB::transaction(function () use ($quote, $lines, $total, $address, $city, $method, $phone, $customer) {
+            $lines = collect($quote->quote_lines ?: [])->filter(fn ($l) => ! empty($l['description']));
+            $total = (float) ($quote->quoted_total ?? $lines->sum('total'));
+            abort_if($total <= 0, 422, 'This quote has no price yet.');
+            $phone = Customer::normalizePhone($quote->phone ?? '');
+            $customer = $this->upsertCustomer(Customer::where('phone', $phone)->first(), ['name' => $quote->name, 'email' => $quote->email, 'city' => $city ?? $quote->city], $phone);
+
             $tax = Settings::bool('tax_enabled') ? round($total * Settings::float('tax_percent') / 100) : 0;
             $pct = Settings::int('advance_percent', 50);
             $order = Order::create([
